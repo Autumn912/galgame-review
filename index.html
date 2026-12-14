@@ -1,0 +1,1711 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>剧本审稿台 · 秘境工坊</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg-void: #07070e; --bg-deep: #0c0b17;
+  --surface: rgba(18, 16, 32, 0.78);
+  --border: rgba(212, 184, 134, 0.14); --border-strong: rgba(212, 184, 134, 0.36);
+  --text: #f0ecf9; --text-soft: #d5cee6; --muted: #7f7798;
+  --gold: #e4c687; --arcane: #9478ff; --emerald: #4ef0c0; --crimson: #ff6b8b;
+  --serif: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  --sans: "Segoe UI", "Microsoft YaHei", sans-serif;
+  --dim: #aaa1be;
+}
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #594a53 transparent; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; height: 100vh; height: 100dvh; overflow: hidden;
+  color: var(--text); font: 13px var(--sans);
+  background: radial-gradient(ellipse at 40% -30%, #2b2047 0, transparent 59%),
+    radial-gradient(ellipse at 102% 94%, #201626 0, transparent 42%), var(--bg-void);
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+button {
+  min-height: 34px; padding: 6px 11px; border: 1px solid var(--border); border-radius: 7px;
+  color: var(--text-soft); background: #191626; transition: background .18s, border-color .18s, color .18s;
+}
+button:hover { border-color: var(--border-strong); background: #231e32; color: var(--text); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: #352a22; border-color: #675238; color: #f1d79c; }
+button.primary:hover { background: #46372a; }
+button.quiet { background: transparent; border-color: transparent; }
+button.danger { color: #ff9caf; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+input:not([type=color]), textarea, select {
+  width: 100%; border: 1px solid var(--border); border-radius: 7px;
+  padding: 8px 10px; background: #100e1b; min-height: 34px;
+}
+::placeholder { color: #9389aa; }
+textarea { resize: vertical; line-height: 1.55; }
+.serif {
+  font-family: var(--serif); letter-spacing: .06em;
+  color: var(--gold); background: linear-gradient(105deg, #f5dfac, #c89e6b);
+  background-clip: text; -webkit-text-fill-color: transparent;
+}
+header.masthead {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  min-height: 65px; padding: 10px 20px; background: #0d0b17d9; border-bottom: 1px solid var(--border);
+}
+.brand, .brand-copy, .head-actions, .actions, .panel-head { display: flex; align-items: center; gap: 8px; }
+.brand { gap: 12px; min-width: 0; }
+.brand-copy { display: grid; gap: 3px; }
+.brand-mark, .empty-icon {
+  display: grid; place-items: center; flex: none; width: 37px; height: 37px;
+  color: var(--gold); border: 1px solid var(--border-strong); border-radius: 9px;
+  background: radial-gradient(ellipse at 60% 10%, #423044, #181324); font-size: 21px;
+}
+.brand small { color: var(--dim); font-size: 10px; letter-spacing: .19em; }
+.brand h1 { font-size: 19px; margin: 0; white-space: nowrap; }
+.shell { display: flex; flex-direction: column; height: 100%; }
+.layout {
+  min-height: 0; flex: 1; display: grid; grid-template-columns: 246px minmax(0,1fr) 304px;
+  gap: 12px; padding: 12px;
+}
+.layout.nav-closed { grid-template-columns: minmax(0,1fr) 304px; }
+.layout.diff-mode { grid-template-columns: 246px minmax(0,1fr); }
+.layout.nav-closed.diff-mode { grid-template-columns: minmax(0,1fr); }
+.panel {
+  border: 1px solid var(--border); border-radius: 11px; background: var(--surface);
+  backdrop-filter: blur(18px); min-height: 0; min-width: 0;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.panel-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 15px 14px 12px; border-bottom: 1px solid var(--border);
+}
+.panel-head h2 { margin: 0; font-size: 16px; white-space: nowrap; }
+.panel-tools { padding: 12px; display: grid; gap: 8px; }
+.panel-tools .actions > * { flex: 1; }
+.scroll { overflow: auto; min-height: 0; flex: 1; overscroll-behavior: contain; }
+.chapter-list { padding: 0 8px 9px; }
+.chapter-item {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 7px;
+  width: 100%; text-align: left; background: transparent; border-color: transparent; padding: 10px 9px;
+}
+.chapter-item[aria-current=true] {
+  background: linear-gradient(90deg,#322636,#1d192d); border-color: var(--border-strong);
+  box-shadow: inset 2px 0 0 var(--gold);
+}
+.chapter-item strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.chapter-item small { display: flex; align-items: center; gap: 6px; color: var(--dim); grid-column: 1/-1; }
+.count { min-width: 23px; text-align: center; padding: 2px 5px; border-radius: 999px; color: #f2d796; background: #332733; }
+.state-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--arcane); flex: none; }
+.state-dot.needs_ai { background: var(--gold); }
+.state-dot.revised { background: #86a5ef; }
+.state-dot.final { background: var(--emerald); }
+.nav-footer { border-top: 1px solid var(--border); padding: 10px; }
+.nav-footer button { width: 100%; }
+.workspace-head { padding: 13px 17px 10px; border-bottom: 1px solid var(--border); }
+.chapter-head { display: flex; align-items: center; gap: 9px; justify-content: space-between; }
+.chapter-head h2 { margin: 0; font-size: clamp(17px, 2vw, 24px); overflow-wrap: anywhere; min-width: 0; }
+.chapter-head .actions { justify-content: flex-end; flex-wrap: wrap; }
+.chapter-head select { width: auto; max-width: 100%; }
+.viewbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.segment { display: flex; gap: 3px; border: 1px solid var(--border); padding: 3px; border-radius: 8px; background: #0f0d1a; }
+.segment button { min-height: 28px; padding: 4px 9px; border-color: transparent; background: transparent; }
+.segment button[aria-pressed=true] { color: #f4d89f; border-color: var(--border); background: #2c2330; }
+.version-meta { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.version-meta select { width: 73px; flex: none; }
+.version-meta span { color: var(--dim); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#brush-toggle { flex: none; }
+#brush-toggle[aria-pressed=true] { color: var(--gold); background: #322631; border-color: var(--border-strong); }
+.brush-tools {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
+.brush-colors { display: flex; flex-wrap: wrap; gap: 6px; }
+.brush-color { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; }
+.brush-color::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-color);
+  box-shadow: 0 0 9px color-mix(in srgb,var(--ink-color) 28%,transparent); flex: none;
+}
+.brush-color[aria-pressed=true] {
+  color: var(--text); border-color: color-mix(in srgb,var(--ink-color) 55%,transparent);
+  background: color-mix(in srgb,var(--ink-color) 15%,#191626);
+}
+.brush-state { color: var(--dim); font-size: 12px; }
+.brush-reading ::selection { background: color-mix(in srgb,var(--ink-color) 38%,#191626); color: var(--text); }
+.reading { max-width: 760px; margin: 0 auto; padding: 28px clamp(16px,4vw,45px) 56px; }
+.script-block {
+  margin: 0 0 1.15em; padding: 0; font: 15.5px/1.85 var(--sans);
+  color: var(--text-soft); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.script-heading {
+  display: inline; font: 700 1.26em/1.65 var(--serif); letter-spacing: .06em;
+  color: #e8cd93; text-shadow: 0 0 13px #d5a86a25;
+}
+.heading-text { background: linear-gradient(105deg,#f5dfac,#c89e6b); background-clip: text; -webkit-text-fill-color: transparent; }
+.dialogue-text { color: #eee2fb; }
+.option-block {
+  padding: 10px 13px; border: 1px solid #a792cf33; border-left: 2px solid #aa8de48c;
+  background: linear-gradient(100deg,#272039,#161427); border-radius: 7px;
+}
+.option-line::before { content: "✧"; margin-right: .55em; color: #c8acef; user-select: none; }
+.script-block code { font-family: Consolas, monospace; background: #292339; border-radius: 3px; }
+.ink {
+  --ink-color: var(--gold); background: color-mix(in srgb,var(--ink-color) 23%,transparent);
+  box-shadow: inset 0 -2px color-mix(in srgb,var(--ink-color) 79%,transparent), 0 1px 7px color-mix(in srgb,var(--ink-color) 17%,transparent);
+  border-radius: 3px; cursor: pointer;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.ink:hover, .ink.flash { background: color-mix(in srgb,var(--ink-color) 35%,transparent); }
+.ink.flash { animation: glimmer 1.35s ease-out; }
+@keyframes glimmer {
+  15%, 55% { box-shadow: inset 0 -2px var(--ink-color), 0 0 15px color-mix(in srgb,var(--ink-color) 72%,transparent); }
+}
+.annotation-list { padding: 10px; }
+.annotation-card {
+  background: #181524; border: 1px solid var(--border); border-left: 2px solid var(--ink-color); border-radius: 8px;
+  padding: 10px; margin-bottom: 9px; cursor: pointer;
+}
+.annotation-card:hover, .annotation-card.active { border-color: var(--border-strong); border-left-color: var(--ink-color); background: #242033; }
+.annotation-card header, .annotation-card footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.annotation-card strong { color: var(--ink-color); overflow-wrap: anywhere; }
+.annotation-card small { color: var(--dim); white-space: nowrap; }
+.annotation-card blockquote {
+  margin: 9px 0; padding: 4px 8px; border-left: 1px solid var(--border-strong); color: var(--dim);
+  overflow-wrap: anywhere; white-space: pre-wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+.annotation-card p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; margin: 7px 0; }
+.annotation-card footer { justify-content: flex-start; flex-wrap: wrap; }
+.annotation-card button { font-size: 12px; min-height: 27px; padding: 3px 6px; }
+.empty { color: var(--dim); padding: 16px; text-align: center; line-height: 1.65; }
+.welcome { flex: 1; display: grid; place-content: center; place-items: center; text-align: center; padding: 24px; }
+.welcome .empty-icon { width: 74px; height: 74px; border-radius: 50%; box-shadow: 0 0 0 9px #d4b8860c, 0 0 70px #9478ff22; font-size: 33px; margin-bottom: 14px; }
+.welcome h2 { font-size: 24px; margin: 10px 0 4px; }
+.welcome p { color: var(--dim); margin: 5px 0 18px; }
+.diffwrap { min-height: 0; flex: 1; display: flex; flex-direction: column; }
+.diff-toolbar, .diff-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+.diff-toolbar { border-bottom: 1px solid var(--border); }
+.diff-toolbar label, .diff-cell { padding: 10px clamp(10px,2vw,22px); min-width: 0; }
+.diff-toolbar label { display: flex; align-items: center; gap: 10px; color: var(--dim); }
+.diff-toolbar select { width: 74px; }
+.diff-toolbar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.diff-cell:nth-child(2), .diff-toolbar label:nth-child(2) { border-left: 1px solid var(--border); }
+.diff-row + .diff-row { border-top: 1px solid #d4b88612; }
+.diff-cell:empty { background: #08071155; }
+.diff-cell .script-block { margin: 0; }
+.diff-minus { background: #ff6b8b28; border-radius: 3px; }
+.diff-plus { background: #4ef0c023; border-radius: 3px; }
+.diff-minus .ink { background-color: color-mix(in srgb,var(--ink-color) 20%,#ff6b8b28); }
+.diff-footer { display: flex; justify-content: flex-end; gap: 7px; padding: 9px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.diff-footer .legend { align-self: center; margin-right: auto; color: var(--dim); }
+.legend span { padding: 2px 6px; margin-right: 4px; }
+dialog, .popover {
+  color: var(--text); border: 1px solid var(--border-strong); border-radius: 12px; background: #191525;
+  padding: 16px; box-shadow: 0 15px 50px #000a; animation: reveal .18s ease-out;
+}
+dialog { width: min(530px,calc(100vw - 26px)); max-height: calc(100dvh - 26px); overflow: auto; }
+dialog::backdrop { background: #05040abb; backdrop-filter: blur(4px); }
+@keyframes reveal { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+dialog h2, .popover h2 { margin: 0 0 10px; font-size: 18px; }
+form { display: grid; gap: 10px; }
+form label { display: grid; gap: 5px; color: var(--text-soft); }
+.form-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.popover { position: fixed; z-index: 3; width: min(400px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; }
+.popover header { display: flex; justify-content: space-between; align-items: center; }
+.popover header h2 { margin: 0; }
+.popover .quote { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); }
+.presets { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+.preset { text-align: left; border-left: 2px solid var(--ink-color); }
+.preset[aria-pressed=true] { background: color-mix(in srgb,var(--ink-color) 17%,#191626); }
+.custom { display: flex; align-items: center; gap: 6px; }
+.custom label { display: flex; align-items: center; white-space: nowrap; }
+input[type=color] { width: 30px; height: 30px; padding: 1px; border: 1px solid var(--border-strong); border-radius: 5px; background: #100e1b; cursor: pointer; }
+.swatches { display: flex; gap: 4px; }
+.swatches button { min-height: 18px; width: 18px; padding: 0; background: var(--ink-color); border-radius: 50%; }
+.hint { color: var(--dim); margin-right: auto; font-size: 11px; }
+.form-error { color: #ff9daf; margin: 0; }
+.toast {
+  position: fixed; z-index: 4; bottom: 18px; left: 50%; transform: translateX(-50%);
+  padding: 10px 15px; max-width: calc(100vw - 24px); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: 8px; background: #252033; box-shadow: 0 9px 24px #0008;
+}
+@media (max-width: 1050px) {
+  .layout { grid-template-columns: 195px minmax(0,1fr) 245px; gap: 8px; padding: 8px; }
+  .layout.nav-closed { grid-template-columns: minmax(0,1fr) 245px; }
+  .layout.diff-mode { grid-template-columns: 195px minmax(0,1fr); }
+}
+@media (max-width: 760px) {
+  .layout, .layout.nav-closed, .layout.diff-mode, .layout.nav-closed.diff-mode { grid-template-columns: minmax(0,1fr); position: relative; }
+  #nav, #annotations {
+    position: absolute; z-index: 2; inset: 8px auto 8px 8px; width: min(275px,calc(100% - 16px));
+    box-shadow: 0 12px 30px #0009; background-color: #151222;
+  }
+  #annotations { inset: 8px 8px 8px auto; }
+  #nav:not(.mobile-open), #annotations:not(.mobile-open) { display: none; }
+  #annotation-toggle { display: inline-block; }
+  header.masthead { padding-inline: 9px; gap: 6px; }
+  .brand { gap: 6px; }
+  .brand h1 { font-size: 15px; }
+  .brand-mark { display: none; }
+  .head-actions { gap: 3px; flex-wrap: wrap; justify-content: flex-end; }
+  .head-actions button { padding-inline: 5px; }
+  .workspace-head { padding-inline: 9px; }
+}
+@media (min-width: 761px) { #annotation-toggle { display: none; } }
+.module-switch { flex: none; }
+.module-switch button { white-space: nowrap; }
+.codex {
+  flex: 1; width: calc(100% - 24px); max-width: 1220px; margin: 12px auto;
+}
+.codex-head { padding: 20px clamp(13px,3vw,32px) 14px; border-bottom: 1px solid var(--border); }
+.codex-head h2 { font-size: clamp(20px,2.5vw,27px); margin: 0; }
+.codex-actions, .codex-filters { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.codex-actions { margin-top: 13px; }
+.codex-actions input { flex: 1 1 180px; }
+.codex-filters { margin-top: 12px; }
+.codex-filters button { min-height: 29px; padding: 4px 10px; border-radius: 999px; }
+.codex-filters button[aria-pressed=true] { color: var(--gold); background: #342830; border-color: var(--border-strong); }
+.codex-list { padding: 14px clamp(13px,3vw,32px) 28px; }
+.prompt-card { padding: 14px 16px; border: 1px solid var(--border); border-radius: 9px; background: #181525; }
+.prompt-card + .prompt-card { margin-top: 9px; }
+.prompt-card header { display: flex; gap: 9px; align-items: start; justify-content: space-between; flex-wrap: wrap; }
+.prompt-card h3 { margin: 0 0 7px; font-size: 17px; overflow-wrap: anywhere; }
+.prompt-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+.prompt-badges span {
+  padding: 2px 7px; border: 1px solid var(--border); border-radius: 999px; line-height: 1.5;
+  color: var(--dim); font-size: 11px; overflow-wrap: anywhere; max-width: 100%;
+}
+.prompt-badges .category-badge { color: #d4c6fb; background: #29223e; }
+.prompt-badges .priority-high { color: var(--gold); background: #33282a; }
+.prompt-badges .priority-medium { color: #ced1ee; }
+.prompt-controls { flex-wrap: wrap; }
+.prompt-controls button { min-height: 29px; }
+.prompt-controls [aria-checked=true] { color: #92dcc7; border-color: #3d705f; background: #192c2c; }
+.prompt-card details { margin-top: 9px; }
+.prompt-card summary { width: fit-content; color: #cfc0e9; cursor: pointer; padding-block: 3px; }
+.prompt-content { margin: 7px 0 1px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.75 var(--sans); }
+.prompt-form-grid, .distill-versions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.checkbox-row { display: flex; align-items: center; gap: 7px; }
+.checkbox-row input { width: 15px; height: 15px; accent-color: var(--gold); }
+#distill-dialog { width: min(940px,calc(100vw - 26px)); }
+.distill-versions { max-width: 320px; margin-block: 10px; }
+.distill-versions label { display: grid; gap: 4px; color: var(--dim); }
+.distill-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.distill-columns > section, .distill-columns > form { min-width: 0; }
+.distill-columns h3 { margin: 0 0 3px; font-size: 15px; }
+.distill-preview {
+  height: clamp(150px,42vh,370px); margin: 6px 0 9px; padding: 10px 12px; overflow: auto;
+  border: 1px solid var(--border); background: #100e1b; border-radius: 7px;
+  white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.65 var(--sans); color: var(--text-soft);
+}
+.distill-source-label { color: var(--dim); margin: 0; overflow-wrap: anywhere; }
+.distill-footer { margin-top: 12px; }
+@media (max-width: 760px) {
+  header.masthead { flex-wrap: wrap; }
+  .module-switch { order: 1; }
+  .codex { width: calc(100% - 16px); margin: 8px auto; }
+  .codex-head { padding-block: 13px; }
+}
+@media (max-width: 620px) {
+  .distill-columns { grid-template-columns: minmax(0,1fr); }
+  .distill-preview { height: 170px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="masthead">
+    <div class="brand">
+      <button id="nav-toggle" type="button" aria-label="显示或折叠章节目录" aria-controls="nav" aria-expanded="true">☰</button>
+      <div class="brand-mark" aria-hidden="true">✦</div>
+      <div class="brand-copy"><small>秘境工坊</small><h1 class="serif">Galgame 剧本审稿台</h1></div>
+    </div>
+    <nav class="segment module-switch" aria-label="工作台模块">
+      <button id="module-review" type="button" aria-controls="layout" aria-pressed="true">📜 剧本审稿</button>
+      <button id="module-prompts" type="button" aria-controls="codex" aria-pressed="false">🔮 提示词秘典</button>
+    </nav>
+    <div class="head-actions">
+      <button id="annotation-toggle" type="button" aria-controls="annotations" aria-expanded="false" hidden>批注</button>
+      <button id="refresh" type="button" title="读取本地章节及 AI 修订">↻ 刷新</button>
+      <button id="copy-ai" type="button" class="primary" disabled>✦ 复制待改指令</button>
+    </div>
+  </header>
+  <main id="layout" class="layout">
+    <aside id="nav" class="panel" aria-label="章节目录">
+      <div class="panel-head"><h2 class="serif">章节目录</h2><span id="chapter-count" class="count">0</span></div>
+      <div class="panel-tools">
+        <div class="actions">
+          <button id="new-chapter" class="primary" type="button">＋ 新建</button>
+          <button id="import" type="button">导入文件</button>
+          <input id="file" type="file" accept=".md,.txt,text/markdown,text/plain" hidden>
+        </div>
+        <input id="search" type="search" aria-label="搜索章节" placeholder="搜索章节名称">
+        <select id="sort" aria-label="章节排序">
+          <option value="updated">按最近修改</option>
+          <option value="name">按章节名称</option>
+        </select>
+      </div>
+      <div id="chapter-list" class="chapter-list scroll"></div>
+      <div class="nav-footer"><button id="export" type="button" disabled>↓ 导出当前版 Markdown</button></div>
+    </aside>
+
+    <section class="panel" aria-label="审稿工作区">
+      <div id="welcome" class="welcome">
+        <div class="empty-icon" aria-hidden="true">✧</div>
+        <h2 class="serif">打开一章剧本</h2>
+        <p>新建章节或导入本地 .md / .txt 文件，划选正文即可添加批注。</p>
+        <div class="actions">
+          <button id="welcome-new" class="primary" type="button">＋ 新建章节</button>
+          <button id="welcome-import" type="button">导入文件</button>
+        </div>
+      </div>
+      <div id="workspace-head" class="workspace-head" hidden>
+        <div class="chapter-head">
+          <h2 id="title" class="serif"></h2>
+          <div class="actions">
+            <select id="status" aria-label="章节状态">
+              <option value="reviewing">审稿中</option><option value="needs_ai">待 AI 修改</option>
+              <option value="revised">已修订待核对</option><option value="final">已定稿</option>
+            </select>
+            <button id="rename" type="button">改名</button>
+            <button id="open-distill" type="button">🔥 熔炼提示词</button>
+            <button id="delete-chapter" class="quiet danger" type="button">删除</button>
+          </div>
+        </div>
+        <div class="viewbar">
+          <div class="segment" role="group" aria-label="审稿模式">
+            <button id="review-mode" type="button" aria-pressed="true">✦ 审稿批注</button>
+            <button id="diff-mode" type="button" aria-pressed="false">⚖ 左右对照</button>
+          </div>
+          <div id="version-meta" class="version-meta">
+            <select id="review-version" aria-label="审稿版本"></select><span id="review-note"></span>
+            <button id="brush-toggle" type="button" aria-pressed="false" aria-controls="brush-tools">连划模式</button>
+          </div>
+        </div>
+        <div id="brush-tools" class="brush-tools" aria-label="连划工具" hidden>
+          <div id="brush-colors" class="brush-colors" role="group" aria-label="连划颜色"></div>
+          <button id="add-brush" type="button">＋ 新增颜色</button>
+          <span id="brush-state" class="brush-state" role="status"></span>
+        </div>
+      </div>
+      <div id="review" class="scroll" hidden><article id="script" class="reading" aria-label="剧本正文"></article></div>
+      <div id="diff" class="diffwrap" hidden>
+        <div class="diff-toolbar">
+          <label>左版 <select id="diff-left" aria-label="左侧版本"></select><span id="left-note"></span></label>
+          <label>右版 <select id="diff-right" aria-label="右侧版本"></select><span id="right-note"></span></label>
+        </div>
+        <div id="diff-scroll" class="scroll" aria-label="同步滚动的左右版本对照"></div>
+        <div class="diff-footer">
+          <div class="legend"><span class="diff-minus">删除 / 改前</span><span class="diff-plus">新增 / 改后</span></div>
+          <button id="copy-right" type="button">复制右版 Markdown</button>
+          <button id="export-right" type="button">导出右版 Markdown</button>
+          <button id="finalize" class="primary" type="button">标记为已定稿</button>
+        </div>
+      </div>
+    </section>
+
+    <aside id="annotations" class="panel" aria-label="章节批注">
+      <div class="panel-head"><h2 class="serif">荧光笔批注</h2><span id="annotation-count" class="count">0</span></div>
+      <div class="panel-tools">
+        <select id="annotation-filter" aria-label="批注筛选">
+          <option value="all">全部状态 · 各版本</option><option value="open">待处理 · 各版本</option>
+          <option value="version">仅当前阅读版本</option>
+        </select>
+      </div>
+      <div id="annotation-list" class="annotation-list scroll"></div>
+    </aside>
+  </main>
+  <main id="codex" class="panel codex" aria-labelledby="codex-title" hidden>
+    <div class="codex-head">
+      <h2 id="codex-title" class="serif">提示词秘典</h2>
+      <div class="codex-actions">
+        <input id="prompt-search" type="search" aria-label="搜索秘典" placeholder="搜索标题、正文、标签或来源">
+        <button id="new-prompt" type="button" class="primary">＋ 新增秘典条目</button>
+        <button id="copy-bundle" type="button">✦ 复制防失忆同步指令</button>
+        <button id="export-prompts" type="button">↓ 导出秘典 .md</button>
+      </div>
+      <div id="prompt-filters" class="codex-filters" role="group" aria-label="秘典分类"></div>
+    </div>
+    <div id="prompt-list" class="codex-list scroll" aria-label="秘典条目"></div>
+  </main>
+</div>
+
+<section id="popover" class="popover" aria-label="荧光笔批注编辑器" hidden>
+  <form id="annotation-form">
+    <header><h2 id="annotation-heading" class="serif">添加批注</h2><button id="cancel-annotation" class="quiet" type="button" aria-label="关闭批注编辑器">✕</button></header>
+    <div id="selected-quote" class="quote"></div>
+    <div id="presets" class="presets"></div>
+    <div class="custom">
+      <label>自选色 <input id="custom-color" type="color" value="#e4c687"></label>
+      <div id="swatches" class="swatches" aria-label="最近使用颜色"></div>
+    </div>
+    <input id="tag" type="text" maxlength="40" required aria-label="批注标签" placeholder="自定义标签">
+    <textarea id="comment" rows="3" maxlength="10000" required aria-label="批注意见" placeholder="写下修改建议或保留理由"></textarea>
+    <p id="annotation-error" class="form-error" hidden></p>
+    <div class="form-actions"><span class="hint">Ctrl + Enter 保存</span><button id="save-annotation" class="primary" type="submit">保存批注</button></div>
+  </form>
+</section>
+
+<dialog id="chapter-dialog" aria-labelledby="dialog-title">
+  <form id="chapter-form">
+    <h2 id="dialog-title" class="serif">新建章节</h2>
+    <label>章节标题 <input id="chapter-title" maxlength="200" required autofocus></label>
+    <label id="content-label">剧本正文 <textarea id="chapter-content" rows="10" placeholder="粘贴 Markdown 或纯文本剧本"></textarea></label>
+    <label id="note-label">版本说明 <input id="chapter-note" maxlength="2000"></label>
+    <p id="chapter-error" class="form-error" hidden></p>
+    <div class="form-actions">
+      <button type="button" data-close="chapter-dialog">取消</button><button id="save-chapter" class="primary" type="submit">保存章节</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="brush-dialog" aria-labelledby="brush-title">
+  <form id="brush-form">
+    <h2 id="brush-title" class="serif">新增连划颜色</h2>
+    <label for="brush-color">颜色</label>
+    <input id="brush-color" type="color" value="#609bdf">
+    <label for="brush-tag">用途标签</label>
+    <input id="brush-tag" maxlength="40" required autofocus placeholder="例如：删除废话">
+    <p id="brush-error" class="form-error" hidden></p>
+    <div class="form-actions">
+      <button type="button" data-close="brush-dialog">取消</button>
+      <button class="primary" type="submit">保存颜色</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title" class="serif">确认操作</h2><p id="confirm-message"></p>
+    <div class="form-actions">
+      <button value="cancel" autofocus>取消</button><button value="confirm" class="danger">删除</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="copy-dialog" aria-labelledby="copy-title">
+  <form method="dialog">
+    <h2 id="copy-title" class="serif">复制文本</h2>
+    <label>选中文本后按 Ctrl + C <textarea id="copy-text" readonly rows="8"></textarea></label>
+    <div class="form-actions"><button>关闭</button></div>
+  </form>
+</dialog>
+<dialog id="distill-dialog" aria-labelledby="distill-title">
+  <h2 id="distill-title" class="serif">🔥 熔炼工坊</h2>
+  <p id="distill-source-label" class="distill-source-label"></p>
+  <div class="distill-versions">
+    <label>起始版本<select id="distill-from"></select></label>
+    <label>结束版本<select id="distill-to"></select></label>
+  </div>
+  <div class="distill-columns">
+    <section aria-labelledby="distill-preview-title">
+      <h3 id="distill-preview-title" class="serif">批注与改动摘要</h3>
+      <pre id="distill-preview" class="distill-preview" tabindex="0" aria-label="熔炼素材预览"></pre>
+      <button id="copy-distill" type="button">✦ 复制给反重力熔炼</button>
+    </section>
+    <form id="distill-form">
+      <h3 class="serif">审稿熔炼教训库</h3>
+      <label>教训标题<input id="lesson-title" maxlength="200" required></label>
+      <label>写作规则<textarea id="lesson-content" rows="7" maxlength="24000" required placeholder="写下下次遇到同类问题时要遵循的规则"></textarea></label>
+      <p id="lesson-error" class="form-error" hidden></p>
+      <div class="form-actions">
+        <button id="save-lesson" type="submit" class="primary">✦ 手动存入秘典</button>
+      </div>
+    </form>
+  </div>
+  <div class="form-actions distill-footer"><button type="button" data-close="distill-dialog">关闭</button></div>
+</dialog>
+<dialog id="prompt-dialog" aria-labelledby="prompt-dialog-title">
+  <form id="prompt-form">
+    <h2 id="prompt-dialog-title" class="serif">新增秘典条目</h2>
+    <label>标题<input id="prompt-title" maxlength="200" required autofocus></label>
+    <div class="prompt-form-grid">
+      <label>分类<select id="prompt-category"></select></label>
+      <label>优先级<select id="prompt-priority"><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select></label>
+    </div>
+    <label>正文<textarea id="prompt-content" rows="7" maxlength="24000" required></textarea></label>
+    <label>来源章节<input id="prompt-source" maxlength="250" placeholder="可选，例如 第七章 v1→v3"></label>
+    <label>标签<input id="prompt-tags" placeholder="可选，用逗号分隔"></label>
+    <div class="checkbox-row"><input id="prompt-enabled" type="checkbox"><label for="prompt-enabled">纳入防失忆总纲</label></div>
+    <p id="prompt-error" class="form-error" hidden></p>
+    <div class="form-actions">
+      <button type="button" data-close="prompt-dialog">取消</button>
+      <button id="save-prompt" type="submit" class="primary">保存条目</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const states = {reviewing:"审稿中", needs_ai:"待 AI 修改", revised:"已修订待核对", final:"已定稿"};
+const presets = [["🌹","必改/OOC","#ff6b8b"], ["✨","文风润色","#e4c687"],
+  ["🔮","剧情/选项","#a78bfa"], ["🌿","喜欢保留","#4ef0c0"]];
+const promptCategories = {
+  style:"文风与禁词铁律", character:"角色人设与声线锚点", lore:"世界观与进度", lesson:"审稿熔炼教训库"
+};
+const priorityNames = {high:"高", medium:"中", low:"低"};
+const state = {chapters:[], chapter:null, version:1, left:1, right:1, mode:"review", active:null,
+  draft:null, navClosed:false, chapterRequest:0, listRequest:0, diffRequest:0,
+  brushMode:false, brushIndex:0, module:"review", prompts:null, promptCategory:"all",
+  promptRequest:0, promptError:"", promptExpanded:new Set(), promptEdit:null, distill:null, distillRequest:0};
+const mobile = matchMedia("(max-width: 760px)");
+const swatchKey = "galgame-review.recent-colors";
+const brushKey = "galgame-review.brush-colors";
+const colorPattern = /^#[0-9a-f]{6}$/i;
+const pendingStrokes = new Map();
+let strokeNumber = 0;
+let toastTimer;
+let recent = [];
+let customBrushes = [];
+try {
+  const stored = JSON.parse(localStorage.getItem(swatchKey) || "[]");
+  if (Array.isArray(stored)) recent = stored.filter(color => colorPattern.test(color)).slice(0, 6);
+} catch { /* Storage is optional. */ }
+try {
+  const stored = JSON.parse(localStorage.getItem(brushKey) || "[]");
+  if (Array.isArray(stored)) customBrushes = stored.filter(item =>
+    Array.isArray(item) && typeof item[0] === "string" && item[0].trim() &&
+    item[0].length <= 40 && typeof item[1] === "string" && colorPattern.test(item[1]));
+} catch { /* Storage is optional. */ }
+
+function el(tag, className, value) {
+  const item = document.createElement(tag);
+  if (className) item.className = className;
+  if (value !== undefined) item.textContent = value;
+  return item;
+}
+function notify(message) {
+  clearTimeout(toastTimer);
+  $("toast").textContent = message;
+  $("toast").hidden = false;
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 3600);
+}
+function run(action) {
+  return (...args) => Promise.resolve().then(() => action(...args)).catch(error => notify(error.message));
+}
+async function api(path, method = "GET", data) {
+  const options = {method, cache:"no-store"};
+  if (data !== undefined) {
+    options.headers = {"Content-Type":"application/json; charset=utf-8"};
+    options.body = JSON.stringify(data);
+  }
+  const response = await fetch(path, options);
+  const result = await response.json();
+  if (!response.ok) {
+    const error = new Error(result.error || "请求失败");
+    error.status = response.status;
+    throw error;
+  }
+  return result;
+}
+const chapterURL = (id = state.chapter.id) => "/api/chapters/" + encodeURIComponent(id);
+const localAPI = path => "http://127.0.0.1:" + (location.port || "8780") + path;
+const promptURL = id => "/api/prompts" + (id ? "/" + encodeURIComponent(id) : "");
+const annotationURL = (chapter, annotation) => chapterURL(chapter) + "/annotations" +
+  (annotation ? "/" + encodeURIComponent(annotation) : "");
+const version = (number = state.version) => state.chapter.versions.find(item => item.version === Number(number));
+const scriptParagraphs = content => content.split(/\n[ \t]*\n(?:[ \t]*\n)*/).filter(part => /[^ \t\n]/.test(part));
+
+function renderDirectory() {
+  const query = $("search").value.trim().toLocaleLowerCase();
+  const visible = state.chapters.filter(chapter => chapter.title.toLocaleLowerCase().includes(query));
+  $("chapter-count").textContent = state.chapters.length;
+  const list = $("chapter-list");
+  list.replaceChildren();
+  for (const chapter of visible) {
+    const button = el("button", "chapter-item");
+    button.type = "button";
+    button.title = chapter.title;
+    button.setAttribute("aria-current", String(state.chapter?.id === chapter.id));
+    const count = el("span", "count", chapter.open_annotations);
+    count.title = chapter.open_annotations + " 条待处理批注";
+    const info = el("small");
+    info.append(el("i", "state-dot " + chapter.status), states[chapter.status] + " · v" + chapter.current_version);
+    button.append(el("strong", "", chapter.title), count, info);
+    button.addEventListener("click", run(async () => {
+      $("nav").classList.remove("mobile-open");
+      syncPanels();
+      await openChapter(chapter.id);
+    }));
+    list.append(button);
+  }
+  if (!visible.length) list.append(el("div", "empty", query ? "没有匹配的章节" : "暂无章节"));
+}
+async function refreshDirectory() {
+  const request = ++state.listRequest;
+  const chapters = await api("/api/chapters?sort=" + $("sort").value);
+  if (request === state.listRequest) { state.chapters = chapters; renderDirectory(); }
+}
+async function openChapter(id, preserve = false) {
+  const request = ++state.chapterRequest;
+  const chapter = await api(chapterURL(id));
+  if (request !== state.chapterRequest) return;
+  const same = preserve && state.chapter?.id === id;
+  const previous = state.chapter?.current_version;
+  state.chapter = chapter;
+  if (!same || chapter.current_version !== previous) {
+    if (!same || state.version === previous) state.version = chapter.current_version;
+    state.left = Math.max(1, chapter.current_version - 1);
+    state.right = chapter.current_version;
+    state.active = null;
+  }
+  if (!same) {
+    closeAnnotation();
+    $("review").scrollTop = 0;
+    $("diff-scroll").scrollTop = 0;
+  }
+  render();
+}
+function fillVersions(id, selected) {
+  const select = $(id);
+  select.replaceChildren(...state.chapter.versions.slice().reverse().map(item => {
+    const option = el("option", "", "v" + item.version);
+    option.value = item.version;
+    return option;
+  }));
+  select.value = selected;
+}
+function versionInfo(id, number) {
+  const item = version(number);
+  const date = new Date(item.created_at).toLocaleString("zh-Hans");
+  $(id).textContent = [item.author, date, item.note].filter(Boolean).join(" · ");
+  $(id).title = $(id).textContent;
+}
+function syncPanels() {
+  const diff = Boolean(state.chapter && state.mode === "diff");
+  $("layout").classList.toggle("nav-closed", !mobile.matches && state.navClosed);
+  $("layout").classList.toggle("diff-mode", diff);
+  $("nav").hidden = !mobile.matches && state.navClosed;
+  $("nav-toggle").setAttribute("aria-expanded", String(mobile.matches ? $("nav").classList.contains("mobile-open") : !state.navClosed));
+  $("annotations").hidden = diff;
+  $("annotation-toggle").hidden = !state.chapter || diff || state.module !== "review";
+  $("annotation-toggle").setAttribute("aria-expanded", String($("annotations").classList.contains("mobile-open")));
+}
+function render() {
+  const chapter = state.chapter;
+  const diff = Boolean(chapter && state.mode === "diff");
+  $("welcome").hidden = Boolean(chapter);
+  $("workspace-head").hidden = !chapter;
+  $("review").hidden = !chapter || diff;
+  $("diff").hidden = !diff;
+  $("export").disabled = !chapter;
+  $("review-mode").setAttribute("aria-pressed", String(!diff));
+  $("diff-mode").setAttribute("aria-pressed", String(diff));
+  $("version-meta").hidden = diff;
+  syncBrushTools();
+  syncPanels();
+  renderDirectory();
+  if (chapter) {
+    $("title").textContent = chapter.title;
+    $("status").value = chapter.status;
+    $("finalize").disabled = chapter.status === "final";
+    if (diff) {
+      fillVersions("diff-left", state.left);
+      fillVersions("diff-right", state.right);
+      run(renderDiff)();
+    } else {
+      fillVersions("review-version", state.version);
+      versionInfo("review-note", state.version);
+      renderScript();
+    }
+  } else {
+    $("script").replaceChildren();
+    $("diff-scroll").replaceChildren();
+  }
+  renderAnnotations();
+}
+function setInk(item, color) {
+  item.style.setProperty("--ink-color", colorPattern.test(color) ? color : "#e4c687");
+}
+function brushPalette() {
+  return [...presets.map(([, tag, color]) => [tag, color]), ...customBrushes];
+}
+function syncBrushTools() {
+  const enabled = Boolean(state.chapter && state.mode === "review" && state.brushMode);
+  const pending = [...pendingStrokes.values()].filter(item => item.chapterId === state.chapter?.id).length;
+  $("brush-toggle").setAttribute("aria-pressed", String(enabled));
+  $("brush-tools").hidden = !enabled;
+  $("brush-state").textContent = pending ? `正在保存 ${pending} 条…` : "划选即保存";
+  $("copy-ai").disabled = !state.chapter || pending > 0;
+  $("open-distill").disabled = pending > 0;
+  $("script").classList.toggle("brush-reading", enabled);
+  setInk($("script"), brushPalette()[state.brushIndex][1]);
+  for (const [index, button] of [...$("brush-colors").children].entries()) {
+    button.setAttribute("aria-pressed", String(index === state.brushIndex));
+  }
+}
+function renderBrushColors() {
+  const colors = brushPalette();
+  $("brush-colors").replaceChildren(...colors.map(([tag, color], index) => {
+    const button = el("button", "brush-color", tag);
+    button.type = "button";
+    setInk(button, color);
+    button.addEventListener("click", () => {
+      state.brushIndex = index;
+      getSelection()?.removeAllRanges();
+      syncBrushTools();
+    });
+    return button;
+  }));
+  syncBrushTools();
+}
+function setBrushMode(enabled) {
+  closeAnnotation();
+  state.brushMode = enabled;
+  syncBrushTools();
+}
+function addBrush(event) {
+  event.preventDefault();
+  const tag = $("brush-tag").value.trim();
+  const color = $("brush-color").value.toLowerCase();
+  if (!tag) {
+    formError("brush-error", new Error("请填写用途标签。"));
+    return;
+  }
+  const palette = brushPalette();
+  const existing = palette.findIndex(item => item[0] === tag && item[1] === color);
+  if (existing < 0) {
+    customBrushes.push([tag, color]);
+    try { localStorage.setItem(brushKey, JSON.stringify(customBrushes)); }
+    catch { notify("颜色已加入本次会话。浏览器未能保存配色。"); }
+  }
+  state.brushIndex = existing < 0 ? palette.length : existing;
+  $("brush-dialog").close();
+  renderBrushColors();
+  $("brush-colors").children[state.brushIndex].focus();
+}
+function inlineTokens(line, position) {
+  const tokens = [];
+  const pattern = /\*\*([^*]+)\*\*|__([^_]+)__|\*([^*]+)\*|_([^_]+)_|\x60([^\x60]+)\x60|「[^」]*」|『[^』]*』/gu;
+  const styles = [["strong",2], ["strong",2], ["em",1], ["em",1], ["code",1]];
+  let previous = 0;
+  for (const match of line.matchAll(pattern)) {
+    const begin = match.index;
+    if (begin > previous) tokens.push([line.slice(previous, begin), position + previous, null]);
+    const index = styles.findIndex((_, offset) => match[offset + 1] !== undefined);
+    if (index >= 0) {
+      const [tag, skip] = styles[index];
+      tokens.push([match[index + 1], position + begin + skip, tag]);
+    } else {
+      tokens.push([match[0], position + begin, "dialogue"]);
+    }
+    previous = begin + match[0].length;
+  }
+  if (previous < line.length) tokens.push([line.slice(previous), position + previous, null]);
+  return tokens;
+}
+function drawBlock(raw, index, annotations, ranges = [], side = "") {
+  const lines = raw.split("\n");
+  const option = /^[ \t]*(?:>+|[-+*][ \t]+|\d+[.)][ \t]+)/u;
+  const heading = /^[ \t]*#{1,6}[ \t]+/u;
+  const block = el("div", "script-block" + (lines.some(line => option.test(line)) ? " option-block" : ""));
+  block.dataset.paraIndex = index;
+  block.rawText = raw;
+  block.rawMap = [];
+  const codepoints = new Uint32Array(raw.length + 1);
+  let utf16 = 0;
+  let rawIndex = 0;
+  for (const char of raw) { codepoints[utf16] = rawIndex++; utf16 += char.length; }
+  codepoints[raw.length] = rawIndex;
+
+  // Map visible characters to Unicode code points in the original Markdown.
+  const boundaries = [...new Set([
+    ...annotations.flatMap(a => [a.start_offset, a.end_offset]), ...ranges.flat()
+  ])].sort((a, b) => a - b);
+  let boundaryIndex = 0;
+  function append(parent, token, tokenStart, style) {
+    if (!token) return;
+    const chars = Array.from(token);
+    const first = codepoints[tokenStart];
+    const last = first + chars.length;
+    const container = style ? el(style === "dialogue" ? "span" : style, style === "dialogue" ? "dialogue-text" : "") : parent;
+    let from = first;
+    while (from < last) {
+      while (boundaries[boundaryIndex] <= from) boundaryIndex++;
+      const to = Math.min(last, boundaries[boundaryIndex] ?? last);
+      const hits = annotations.filter(a => a.start_offset <= from && from < a.end_offset);
+      const changed = ranges.some(([start, end]) => start <= from && from < end);
+      let node = document.createTextNode(chars.slice(from - first, to - first).join(""));
+      for (const hit of hits) {
+        const mark = el("span", "ink");
+        mark.dataset.annotationId = hit.id;
+        setInk(mark, hit.color);
+        mark.title = hit.tag + " · " + hit.comment;
+        mark.append(node);
+        node = mark;
+      }
+      if (changed) {
+        const change = el("span", side === "left" ? "diff-minus" : "diff-plus");
+        change.append(node);
+        node = change;
+      }
+      if (!hits.length && !changed && parent.classList.contains("script-heading")) {
+        const headingText = el("span", "heading-text");
+        headingText.append(node);
+        node = headingText;
+      }
+      container.append(node);
+      for (let offset = from; offset < to; offset++) block.rawMap.push(offset);
+      from = to;
+    }
+    if (style) parent.append(container);
+  }
+  let lineStart = 0;
+  lines.forEach((line, lineIndex) => {
+    const headingPrefix = line.match(heading);
+    const optionPrefix = line.match(option);
+    const prefix = optionPrefix?.[0] || headingPrefix?.[0] || "";
+    const leading = optionPrefix ? line.slice(prefix.length).match(/^[ \t]*/)[0].length : 0;
+    const skip = prefix.length + leading;
+    const textLine = el("span", headingPrefix ? "script-heading" : optionPrefix ? "option-line" : "");
+    if (headingPrefix) {
+      textLine.setAttribute("role", "heading");
+      textLine.setAttribute("aria-level", String(prefix.trim().length));
+    }
+    for (const token of inlineTokens(line.slice(skip), lineStart + skip)) append(textLine, ...token);
+    block.append(textLine);
+    lineStart += line.length;
+    if (lineIndex < lines.length - 1) append(block, "\n", lineStart++, null);
+  });
+  return block;
+}
+function annotationsByParagraph(number) {
+  const groups = new Map();
+  const pending = [...pendingStrokes.values()].filter(item => item.chapterId === state.chapter.id);
+  for (const item of [...state.chapter.annotations, ...pending.map(item => item.annotation)]) {
+    if (item.version !== number) continue;
+    if (!groups.has(item.paragraph_index)) groups.set(item.paragraph_index, []);
+    groups.get(item.paragraph_index).push(item);
+  }
+  return groups;
+}
+function renderScript() {
+  const content = scriptParagraphs(version().content);
+  const annotations = annotationsByParagraph(state.version);
+  const result = document.createDocumentFragment();
+  content.forEach((part, index) => result.append(drawBlock(part, index, annotations.get(index) || [])));
+  if (!content.length) result.append(el("p", "empty", "这个版本没有正文。"));
+  $("script").replaceChildren(result);
+}
+async function renderDiff() {
+  const {left, right, chapter} = state;
+  const request = ++state.diffRequest;
+  versionInfo("left-note", left);
+  versionInfo("right-note", right);
+  const scroll = $("diff-scroll");
+  scroll.replaceChildren(el("div", "empty", "正在计算版本差异…"));
+  let result;
+  try { result = await api(chapterURL(chapter.id) + "/diff?left=" + left + "&right=" + right); }
+  catch (error) {
+    if (request === state.diffRequest) scroll.replaceChildren(el("p", "empty", error.message));
+    return;
+  }
+  if (request !== state.diffRequest || state.mode !== "diff" || state.chapter?.id !== chapter.id) return;
+  const annotations = annotationsByParagraph(left);
+  const fragment = document.createDocumentFragment();
+  for (const row of result.rows) {
+    const line = el("div", "diff-row");
+    for (const side of ["left", "right"]) {
+      const cell = el("div", "diff-cell");
+      const data = row[side];
+      if (data) {
+        const marks = side === "left" ? annotations.get(data.paragraph_index) || [] : [];
+        const block = drawBlock(data.text, data.paragraph_index, marks, data.ranges, side);
+        if (data.ranges.length && !block.querySelector(".diff-minus, .diff-plus")) {
+          block.classList.add(side === "left" ? "diff-minus" : "diff-plus");
+          block.title = "Markdown 格式有变动";
+        }
+        cell.append(block);
+      }
+      line.append(cell);
+    }
+    fragment.append(line);
+  }
+  if (!result.rows.length) fragment.append(el("p", "empty", "两个版本都没有正文。"));
+  scroll.replaceChildren(fragment);
+}
+function renderAnnotations() {
+  const list = $("annotation-list");
+  list.replaceChildren();
+  const all = state.chapter?.annotations || [];
+  const filter = $("annotation-filter").value;
+  $("annotation-count").textContent = all.filter(a => a.status === "open").length;
+  const annotations = all.filter(a => filter === "all" || (filter === "open" ? a.status === "open" : a.version === state.version));
+  if (!annotations.length) list.append(el("div", "empty", !state.chapter ? "打开章节后查看批注。" :
+    filter === "open" ? "没有待处理的批注。" : "划选正文以添加批注。"));
+  for (const annotation of annotations.slice().reverse()) {
+    const card = el("article", "annotation-card" + (state.active === annotation.id ? " active" : ""));
+    card.id = "annotation-" + annotation.id;
+    card.tabIndex = 0;
+    setInk(card, annotation.color);
+    const header = el("header");
+    header.append(el("strong", "", annotation.tag), el("small", "", "v" + annotation.version + " · " +
+      (annotation.status === "open" ? "待处理" : "已解决")));
+    const footer = el("footer");
+    const edit = el("button", "", "编辑");
+    const toggle = el("button", "", annotation.status === "open" ? "标为已解决" : "重新打开");
+    const remove = el("button", "quiet danger", "删除");
+    [edit, toggle, remove].forEach(button => { button.type = "button"; });
+    edit.addEventListener("click", () => openAnnotation(annotation, card.getBoundingClientRect(), true));
+    toggle.addEventListener("click", run(async () => {
+      const chapter = state.chapter.id;
+      await api(annotationURL(chapter, annotation.id), "PUT", {status: annotation.status === "open" ? "resolved" : "open"});
+      await syncChapter(chapter);
+    }));
+    remove.addEventListener("click", run(async () => {
+      const chapter = state.chapter.id;
+      if (!await confirmDelete("删除这条批注？")) return;
+      await api(annotationURL(chapter, annotation.id), "DELETE");
+      if (state.draft?.annotation.id === annotation.id) closeAnnotation();
+      await syncChapter(chapter);
+    }));
+    footer.append(edit, toggle, remove);
+    const quote = el("blockquote", "", annotation.quote);
+    quote.title = annotation.quote;
+    card.append(header, quote, el("p", "", annotation.comment), footer);
+    card.addEventListener("click", event => {
+      if (!event.target.closest("button")) focusText(annotation);
+    });
+    card.addEventListener("keydown", event => {
+      if (event.target === card && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        focusText(annotation);
+      }
+    });
+    list.append(card);
+  }
+}
+function activateAnnotation(id) {
+  state.active = id;
+  for (const card of $("annotation-list").querySelectorAll(".annotation-card")) {
+    card.classList.toggle("active", card.id === "annotation-" + id);
+  }
+}
+const scrollBehavior = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+function focusText(annotation) {
+  if (state.mode !== "review" || state.version !== annotation.version) {
+    state.mode = "review";
+    state.version = annotation.version;
+    render();
+  }
+  activateAnnotation(annotation.id);
+  $("annotations").classList.remove("mobile-open");
+  syncPanels();
+  const fragments = $("script").querySelectorAll('[data-annotation-id="' + annotation.id + '"]');
+  const target = fragments[0] || $("script").querySelector('[data-para-index="' + annotation.paragraph_index + '"]');
+  target?.scrollIntoView({behavior: scrollBehavior(), block:"center"});
+  for (const mark of fragments) {
+    mark.classList.remove("flash");
+    requestAnimationFrame(() => mark.classList.add("flash"));
+  }
+}
+function focusCard(event) {
+  const mark = event.target.closest(".ink");
+  if (!mark || !getSelection().isCollapsed) return;
+  const annotation = state.chapter.annotations.find(item => item.id === mark.dataset.annotationId);
+  if (!annotation) return;
+  if (state.mode === "diff") {
+    state.mode = "review";
+    state.version = annotation.version;
+    render();
+    focusText(annotation);
+  }
+  if (!$("annotation-" + annotation.id)) {
+    $("annotation-filter").value = "all";
+    renderAnnotations();
+  }
+  activateAnnotation(annotation.id);
+  if (mobile.matches) {
+    $("nav").classList.remove("mobile-open");
+    $("annotations").classList.add("mobile-open");
+    syncPanels();
+  }
+  $("annotation-" + annotation.id)?.scrollIntoView({behavior: scrollBehavior(), block:"nearest"});
+}
+function selectionBlock(node) {
+  return (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement)?.closest(".script-block");
+}
+function selectionOffset(block, node, offset) {
+  const prefix = document.createRange();
+  prefix.selectNodeContents(block);
+  prefix.setEnd(node, offset);
+  return Array.from(prefix.toString()).length;
+}
+function anchorForSelection(block, start, end) {
+  if (start >= end || end > block.rawMap.length) return null;
+  const first = block.rawMap[start];
+  const last = block.rawMap[end - 1] + 1;
+  const quote = Array.from(block.rawText).slice(first, last).join("");
+  return quote.trim() ? {version:state.version, paragraph_index:Number(block.dataset.paraIndex),
+    start_offset:first, end_offset:last, quote} : null;
+}
+function inspectSelection() {
+  if (!state.chapter || state.mode !== "review" || state.draft || document.querySelector("dialog[open]")) return;
+  const selection = getSelection();
+  if (!selection || selection.isCollapsed || !selection.rangeCount) return;
+  const range = selection.getRangeAt(0);
+  const block = selectionBlock(range.startContainer);
+  if (!block || !$("script").contains(block)) return;
+  const lastBlock = selectionBlock(range.endContainer);
+  if (!lastBlock || !$("script").contains(lastBlock)) return;
+  if (block !== lastBlock && !state.brushMode) {
+    notify("请在同一段内划选。");
+    return;
+  }
+  const start = selectionOffset(block, range.startContainer, range.startOffset);
+  const end = selectionOffset(lastBlock, range.endContainer, range.endOffset);
+  if (state.brushMode) {
+    const strokes = [];
+    for (let part = block; part; part = part.nextElementSibling) {
+      const anchor = anchorForSelection(part, part === block ? start : 0, part === lastBlock ? end : part.rawMap.length);
+      if (anchor) strokes.push([anchor, part]);
+      if (part === lastBlock) break;
+    }
+    selection.removeAllRanges();
+    for (const stroke of strokes) saveStroke(...stroke);
+    return;
+  }
+  const anchorData = anchorForSelection(block, start, end);
+  if (!anchorData) return;
+  const anchor = Array.from(range.getClientRects()).find(rect => rect.width > 0) || range.getBoundingClientRect();
+  openAnnotation(anchorData, anchor);
+}
+async function saveStroke(anchor, block) {
+  const chapterId = state.chapter.id;
+  const [tag, color] = brushPalette()[state.brushIndex];
+  const fields = {...anchor, color, tag, comment:tag};
+  const id = "pending-" + ++strokeNumber;
+  pendingStrokes.set(id, {chapterId, annotation:{...fields, id}});
+  const marks = annotationsByParagraph(anchor.version).get(anchor.paragraph_index);
+  block.replaceWith(drawBlock(block.rawText, anchor.paragraph_index, marks));
+  syncBrushTools();
+
+  try {
+    const saved = await api(annotationURL(chapterId), "POST", fields);
+    if (state.chapter?.id === chapterId) {
+      const annotations = state.chapter.annotations;
+      if (!annotations.some(item => item.id === saved.id)) annotations.push(saved);
+      // Leave the text nodes intact while the next selection may be in progress.
+      for (const mark of document.querySelectorAll(`[data-annotation-id="${id}"]`)) {
+        mark.dataset.annotationId = saved.id;
+      }
+      renderAnnotations();
+    }
+  } catch (error) {
+    for (const mark of document.querySelectorAll(`[data-annotation-id="${id}"]`)) {
+      mark.replaceWith(...mark.childNodes);
+    }
+    notify("这处连划未保存，请重划。" + error.message);
+  } finally {
+    pendingStrokes.delete(id);
+    syncBrushTools();
+    if (!pendingStrokes.size) run(refreshDirectory)();
+  }
+}
+function placePopover(anchor) {
+  const popup = $("popover");
+  const width = popup.offsetWidth;
+  const height = popup.offsetHeight;
+  const left = Math.min(innerWidth - width - 8, Math.max(8, anchor.left + anchor.width / 2 - width / 2));
+  const above = anchor.top - height - 10;
+  const top = above >= 8 ? above : Math.min(innerHeight - height - 8, anchor.bottom + 10);
+  popup.style.left = Math.max(8, left) + "px";
+  popup.style.top = Math.max(8, top) + "px";
+}
+function selectColor(color, tag, custom = false) {
+  if (!state.draft) return;
+  state.draft.color = color;
+  state.draft.custom = custom;
+  $("custom-color").value = color;
+  if (tag !== undefined) $("tag").value = tag;
+  for (const button of $("presets").children) {
+    button.setAttribute("aria-pressed", String(!custom && button.dataset.color === color && button.dataset.tag === $("tag").value));
+  }
+  setInk($("popover"), color);
+}
+function renderSwatches() {
+  $("swatches").replaceChildren(...recent.map(color => {
+    const button = el("button");
+    button.type = "button";
+    button.title = "使用最近色 " + color;
+    button.setAttribute("aria-label", button.title);
+    setInk(button, color);
+    button.addEventListener("click", () => selectColor(color, undefined, true));
+    return button;
+  }));
+}
+function openAnnotation(annotation, anchor, editing = false) {
+  state.draft = {annotation, chapter:state.chapter.id, editing, anchor};
+  const color = annotation.color || presets[0][2];
+  const tag = annotation.tag || presets[0][1];
+  const custom = !presets.some(item => item[1] === tag && item[2] === color);
+  $("annotation-heading").textContent = editing ? "编辑批注" : "添加批注";
+  $("selected-quote").textContent = annotation.quote;
+  $("selected-quote").title = annotation.quote;
+  $("comment").value = annotation.comment || "";
+  $("annotation-error").hidden = true;
+  renderSwatches();
+  selectColor(color, tag, custom);
+  $("popover").hidden = false;
+  placePopover(anchor);
+  $("comment").focus({preventScroll:true});
+}
+function closeAnnotation() {
+  state.draft = null;
+  $("popover").hidden = true;
+  getSelection()?.removeAllRanges();
+}
+async function syncChapter(id) {
+  if (state.chapter?.id === id) await openChapter(id, true);
+  await refreshDirectory();
+}
+function formError(id, error) {
+  $(id).textContent = error.message;
+  $(id).hidden = false;
+}
+async function submitAnnotation(event) {
+  event.preventDefault();
+  const draft = state.draft;
+  if (!draft || $("save-annotation").disabled) return;
+  const fields = {color:draft.color, tag:$("tag").value.trim(), comment:$("comment").value.trim()};
+  if (!fields.tag || !fields.comment) {
+    formError("annotation-error", new Error("请填写标签和批注意见。"));
+    return;
+  }
+  $("save-annotation").disabled = true;
+  try {
+    const result = await api(annotationURL(draft.chapter, draft.editing && draft.annotation.id),
+      draft.editing ? "PUT" : "POST", draft.editing ? fields : {...draft.annotation, ...fields});
+    if (draft.custom) {
+      recent = [draft.color, ...recent.filter(color => color !== draft.color)].slice(0, 6);
+      try { localStorage.setItem(swatchKey, JSON.stringify(recent)); } catch { /* Storage is optional. */ }
+    }
+    if (state.draft === draft) closeAnnotation();
+    if (state.chapter?.id === draft.chapter) state.active = result.id;
+    await syncChapter(draft.chapter);
+    notify("已保存批注");
+  } catch (error) {
+    if (state.draft === draft) formError("annotation-error", error);
+    else notify(error.message);
+  } finally {
+    $("save-annotation").disabled = false;
+  }
+}
+function chapterDialog(mode, title = "", content = "") {
+  closeAnnotation();
+  const rename = mode === "rename";
+  const dialog = $("chapter-dialog");
+  dialog.dataset.mode = mode;
+  dialog.dataset.chapter = rename ? state.chapter.id : "";
+  $("dialog-title").textContent = rename ? "修改章节标题" : mode === "import" ? "导入剧本" : "新建章节";
+  $("content-label").hidden = $("note-label").hidden = rename;
+  $("chapter-title").value = title.slice(0, 200);
+  $("chapter-content").value = content;
+  $("chapter-note").value = "";
+  $("chapter-error").hidden = true;
+  dialog.showModal();
+}
+async function submitChapter(event) {
+  event.preventDefault();
+  const dialog = $("chapter-dialog");
+  const rename = dialog.dataset.mode === "rename";
+  const body = {title:$("chapter-title").value};
+  $("save-chapter").disabled = true;
+  try {
+    if (!rename) {
+      body.content = $("chapter-content").value;
+      body.note = $("chapter-note").value;
+    }
+    const chapter = rename
+      ? await api(chapterURL(dialog.dataset.chapter), "PATCH", body)
+      : await api("/api/chapters", "POST", body);
+    dialog.close();
+    if (!rename) state.mode = "review";
+    $("nav").classList.remove("mobile-open");
+    await openChapter(chapter.id, rename);
+    await refreshDirectory();
+    notify(rename ? "已更新章节标题" : "已创建章节");
+  } catch (error) {
+    if (dialog.open) formError("chapter-error", error);
+    else notify(error.message);
+  } finally {
+    $("save-chapter").disabled = false;
+  }
+}
+async function importFile() {
+  const input = $("file");
+  const file = input.files[0];
+  input.value = "";
+  if (!file) return;
+  if (!/\.(?:md|txt)$/i.test(file.name)) throw new Error("请选择 .md 或 .txt 文件。");
+  if (file.size > 8 * 1024 * 1024) throw new Error("导入文件大小上限为 8 MiB。");
+  const bytes = await file.arrayBuffer();
+  const view = new Uint8Array(bytes);
+  let content;
+  try {
+    const encoding = view[0] === 0xff && view[1] === 0xfe ? "utf-16le" :
+      view[0] === 0xfe && view[1] === 0xff ? "utf-16be" : "utf-8";
+    content = new TextDecoder(encoding, {fatal:true}).decode(bytes);
+  } catch {
+    try { content = new TextDecoder("gb18030", {fatal:true}).decode(bytes); }
+    catch { throw new Error("无法识别文件编码，请保存为 UTF-8 后导入。"); }
+  }
+  chapterDialog("import", file.name.replace(/\.(?:md|txt)$/i, ""), content);
+}
+function confirmDelete(message) {
+  const dialog = $("confirm-dialog");
+  dialog.returnValue = "cancel";
+  $("confirm-message").textContent = message;
+  dialog.showModal();
+  return new Promise(resolve => dialog.addEventListener("close", () => resolve(dialog.returnValue === "confirm"), {once:true}));
+}
+async function deleteChapter() {
+  const chapter = state.chapter;
+  if (!await confirmDelete("删除《" + chapter.title + "》及其全部历史版本与批注？")) return;
+  await api(chapterURL(chapter.id), "DELETE");
+  closeAnnotation();
+  if (state.chapter?.id === chapter.id) {
+    ++state.chapterRequest;
+    state.chapter = null;
+    state.mode = "review";
+  }
+  await refreshDirectory();
+  if (!state.chapter && state.chapters.length) await openChapter(state.chapters[0].id);
+  else render();
+  notify("已删除章节");
+}
+async function setStatus(status) {
+  const id = state.chapter.id;
+  try {
+    await api(chapterURL(id), "PATCH", {status});
+    await syncChapter(id);
+    notify("章节状态已更新");
+  } catch (error) {
+    if (state.chapter?.id === id) $("status").value = state.chapter.status;
+    throw error;
+  }
+}
+function download(number) {
+  const name = state.chapter.title.replace(/[<>:"/\\|?*\x00-\x1F]/g, "_").slice(0, 100);
+  downloadMarkdown((name || "chapter") + " v" + number + ".md", version(number).content);
+}
+function downloadMarkdown(filename, content) {
+  const url = URL.createObjectURL(new Blob([content], {type:"text/markdown;charset=utf-8"}));
+  const link = el("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+async function copy(text, message) {
+  try {
+    await navigator.clipboard.writeText(text);
+    notify(message);
+  } catch {
+    $("copy-text").value = text;
+    $("copy-dialog").showModal();
+    $("copy-text").select();
+  }
+}
+function copyAI() {
+  const url = localAPI(chapterURL());
+  return copy("请审改《" + state.chapter.title + "》。\n" +
+    "1. GET " + url + "/annotations 读取待处理批注。\n" +
+    "2. GET " + url + " 读取章节及历史版本，以 current_version 对应的正文为修订基础，并结合批注原文及上下文定位。\n" +
+    "3. POST " + url + "/revisions 推送 UTF-8 JSON。content 填完整修订正文，note 填修改说明，" +
+    "resolved_annotation_ids 填本次实际处理的批注 ID 数组。", "已复制待改指令");
+}
+async function switchModule(module) {
+  if (state.module === module) return;
+  closeAnnotation();
+  state.module = module;
+  const review = module === "review";
+  $("layout").hidden = !review;
+  $("codex").hidden = review;
+  $("nav-toggle").hidden = $("copy-ai").hidden = !review;
+  $("annotation-toggle").hidden = !review || !state.chapter || state.mode === "diff";
+  $("refresh").title = review ? "读取本地章节及 AI 修订" : "读取最新秘典条目";
+  $("module-review").setAttribute("aria-pressed", String(review));
+  $("module-prompts").setAttribute("aria-pressed", String(!review));
+  if (!review) await refreshPrompts();
+}
+function renderPromptList() {
+  const root = $("prompt-list");
+  const query = $("prompt-search").value.trim().toLocaleLowerCase();
+  const matches = (state.prompts || []).filter(entry =>
+    (state.promptCategory === "all" || entry.category === state.promptCategory) &&
+    (!query || [entry.title, entry.content, entry.source_chapter, ...entry.tags].some(
+      value => value.toLocaleLowerCase().includes(query))));
+  root.replaceChildren();
+  for (const button of $("prompt-filters").children) {
+    button.setAttribute("aria-pressed", String(button.dataset.category === state.promptCategory));
+  }
+  if (!matches.length) {
+    const message = state.promptError || (!state.prompts ? "正在读取秘典…" :
+      state.prompts.length ? "当前筛选下没有条目。" : "秘典尚无条目。可以新建一条写作规则，或从熔炼工坊存入审稿教训。");
+    root.append(el("div", "empty", message));
+    return;
+  }
+  for (const entry of matches) {
+    const card = el("article", "prompt-card");
+    card.dataset.promptId = entry.id;
+    const heading = el("header");
+    const info = el("div");
+    const badges = el("div", "prompt-badges");
+    badges.append(el("span", "category-badge", promptCategories[entry.category]),
+      el("span", "priority-" + entry.priority, priorityNames[entry.priority] + "优先级"));
+    if (entry.source_chapter) badges.append(el("span", "source-badge", "来自 " + entry.source_chapter));
+    for (const tag of entry.tags) badges.append(el("span", "", "#" + tag));
+    info.append(el("h3", "serif", entry.title), badges);
+    const controls = el("div", "actions prompt-controls");
+    const toggle = el("button", "prompt-switch", entry.enabled ? "已启用" : "已停用");
+    toggle.setAttribute("role", "switch");
+    toggle.setAttribute("aria-label", entry.title + " · 纳入总纲");
+    toggle.setAttribute("aria-checked", String(entry.enabled));
+    toggle.title = entry.enabled ? "停用此条目" : "启用此条目";
+    const edit = el("button", "", "编辑");
+    const remove = el("button", "quiet danger", "删除");
+    for (const button of [toggle, edit, remove]) button.type = "button";
+    toggle.addEventListener("click", run(async () => {
+      toggle.disabled = true;
+      try {
+        await api(promptURL(entry.id), "PUT", {enabled:!entry.enabled});
+        await refreshPrompts();
+        root.querySelector(`[data-prompt-id="${entry.id}"] .prompt-switch`)?.focus({preventScroll:true});
+      } finally {
+        toggle.disabled = false;
+      }
+    }));
+    edit.addEventListener("click", () => openPromptEditor(entry));
+    remove.addEventListener("click", run(async () => {
+      if (!await confirmDelete("删除秘典条目《" + entry.title + "》？")) return;
+      await api(promptURL(entry.id), "DELETE");
+      state.promptExpanded.delete(entry.id);
+      await refreshPrompts();
+      notify("已删除秘典条目");
+    }));
+    controls.append(toggle, edit, remove);
+    heading.append(info, controls);
+    const details = el("details");
+    const label = el("summary");
+    details.open = state.promptExpanded.has(entry.id);
+    label.textContent = details.open ? "收起正文" : "展开正文";
+    details.addEventListener("toggle", () => {
+      if (!details.isConnected) return;
+      if (details.open) state.promptExpanded.add(entry.id);
+      else state.promptExpanded.delete(entry.id);
+      label.textContent = details.open ? "收起正文" : "展开正文";
+    });
+    details.append(label, el("p", "prompt-content", entry.content));
+    card.append(heading, details);
+    root.append(card);
+  }
+}
+async function refreshPrompts() {
+  const request = ++state.promptRequest;
+  if (!state.prompts) {
+    state.promptError = "";
+    renderPromptList();
+  }
+  try {
+    const entries = await api(promptURL() + "?category=all&enabled=all");
+    if (request !== state.promptRequest) return;
+    state.prompts = entries;
+    state.promptError = "";
+    renderPromptList();
+  } catch (error) {
+    if (request !== state.promptRequest) return;
+    state.promptError = "读取秘典失败，请刷新。";
+    renderPromptList();
+    throw error;
+  }
+}
+function openPromptEditor(entry) {
+  const dialog = $("prompt-dialog");
+  state.promptEdit = {entry};
+  $("prompt-dialog-title").textContent = entry ? "编辑秘典条目" : "新增秘典条目";
+  $("prompt-title").value = entry?.title || "";
+  $("prompt-category").value = entry?.category || (state.promptCategory === "all" ? "style" : state.promptCategory);
+  $("prompt-priority").value = entry?.priority || "medium";
+  $("prompt-content").value = entry?.content || "";
+  $("prompt-source").value = entry?.source_chapter || "";
+  $("prompt-tags").value = entry?.tags.join("，") || "";
+  $("prompt-enabled").checked = entry?.enabled ?? true;
+  $("prompt-error").hidden = true;
+  dialog.showModal();
+}
+async function savePrompt(event) {
+  event.preventDefault();
+  const dialog = $("prompt-dialog");
+  const task = state.promptEdit;
+  const id = task.entry?.id;
+  const category = $("prompt-category").value;
+  const tagInput = $("prompt-tags").value;
+  const tags = tagInput === task.entry?.tags.join("，") ? task.entry.tags :
+    tagInput.split(/[,，、]/).map(tag => tag.trim()).filter(Boolean);
+  const button = $("save-prompt");
+  if (button.disabled) return;
+  button.disabled = true;
+  $("prompt-error").hidden = true;
+  try {
+    await api(promptURL(id), id ? "PUT" : "POST", {
+      title:$("prompt-title").value, category,
+      priority:$("prompt-priority").value, content:$("prompt-content").value,
+      source_chapter:$("prompt-source").value, enabled:$("prompt-enabled").checked,
+      tags
+    });
+    if (state.promptEdit === task && dialog.open) dialog.close();
+    if (state.promptCategory !== "all") state.promptCategory = category;
+    await refreshPrompts();
+    notify("已保存秘典条目");
+  } catch (error) {
+    if (state.promptEdit === task && dialog.open) formError("prompt-error", error);
+    else notify(error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+function copyBundle() {
+  return copy("请先读取 " + localAPI("/api/prompts/bundle?format=md") +
+    " 获取本项目最新文风铁律、人设设定与历史审稿教训，确认后再继续写作。", "已复制防失忆同步指令");
+}
+async function exportPrompts() {
+  const entries = await api(promptURL() + "?category=all&enabled=all");
+  const blocks = ["# 提示词秘典"];
+  const oneLine = value => value.replace(/\s+/g, " ").trim();
+  for (const [category, label] of Object.entries(promptCategories)) {
+    const section = entries.filter(entry => entry.category === category);
+    if (!section.length) continue;
+    blocks.push("## " + label);
+    for (const entry of section) {
+      const meta = [priorityNames[entry.priority] + "优先级", entry.enabled ? "已启用" : "已停用"];
+      if (entry.source_chapter) meta.push("来自 " + oneLine(entry.source_chapter));
+      if (entry.tags.length) meta.push(entry.tags.map(tag => "#" + oneLine(tag)).join(" "));
+      blocks.push("### " + oneLine(entry.title), meta.join(" · "), entry.content);
+    }
+  }
+  downloadMarkdown("提示词秘典.md", blocks.join("\n\n") + "\n");
+}
+function distillSelection() {
+  const {id, title} = state.distill;
+  const from = Number($("distill-from").value);
+  const to = Number($("distill-to").value);
+  return {
+    source: title + " v" + from + "→v" + to,
+    path: chapterURL(id) + "/distill-source?from=" + from + "&to=" + to
+  };
+}
+async function openDistill() {
+  closeAnnotation();
+  state.distill = {id:state.chapter.id, title:state.chapter.title};
+  fillVersions("distill-from", 1);
+  fillVersions("distill-to", state.chapter.current_version);
+  $("lesson-title").value = Array.from(state.chapter.title).slice(0, 189).join("") + " · 审稿教训";
+  $("lesson-content").value = "";
+  $("lesson-error").hidden = true;
+  $("distill-dialog").showModal();
+  await refreshDistill();
+}
+async function refreshDistill(event) {
+  if (Number($("distill-from").value) > Number($("distill-to").value)) {
+    const moved = event.target.id;
+    $(moved === "distill-from" ? "distill-to" : "distill-from").value = $(moved).value;
+  }
+  const request = ++state.distillRequest;
+  const {source, path} = distillSelection();
+  const preview = $("distill-preview");
+  $("distill-source-label").textContent = source;
+  $("copy-distill").disabled = true;
+  preview.textContent = "正在汇总批注和段落改动…";
+  const current = () => request === state.distillRequest && $("distill-dialog").open;
+  try {
+    const result = await api(path);
+    if (!current()) return;
+    preview.textContent = result.markdown;
+    preview.scrollTop = 0;
+    $("copy-distill").disabled = false;
+  } catch (error) {
+    if (current()) preview.textContent = "读取熔炼素材失败。" + error.message;
+  }
+}
+function copyDistill() {
+  const {source, path} = distillSelection();
+  return copy("请读取 " + localAPI(path) + "，把这轮修改重点熔炼成极简的写作避坑铁律，并通过 POST " +
+    localAPI(promptURL()) + ' 写入提示词秘典（category 设为 "lesson"，source_chapter 设为 ' +
+    JSON.stringify(source) + "）。每条提交简短的 title 和可直接执行的 content。", "已复制熔炼指令");
+}
+async function saveLesson(event) {
+  event.preventDefault();
+  const button = $("save-lesson");
+  const dialog = $("distill-dialog");
+  if (button.disabled) return;
+  const task = state.distill;
+  button.disabled = true;
+  $("lesson-error").hidden = true;
+  try {
+    await api(promptURL(), "POST", {
+      title:$("lesson-title").value, content:$("lesson-content").value,
+      category:"lesson", source_chapter:distillSelection().source, priority:"medium"
+    });
+    if (state.distill === task) dialog.close();
+    notify("已存入审稿熔炼教训库");
+    if (state.module === "prompts") await refreshPrompts();
+  } catch (error) {
+    if (state.distill === task && dialog.open) formError("lesson-error", error);
+    else notify(error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+async function refresh() {
+  const id = state.chapter?.id;
+  await refreshDirectory();
+  if (!id && state.chapters.length) await openChapter(state.chapters[0].id);
+  else if (id && state.chapter?.id === id) {
+    try { await openChapter(id, true); }
+    catch (error) {
+      if (error.status !== 404) throw error;
+      if (state.chapter?.id !== id) return;
+      state.chapter = null;
+      closeAnnotation();
+      if (state.chapters[0]) await openChapter(state.chapters[0].id);
+      else render();
+    }
+  }
+}
+for (const [icon, tag, color] of presets) {
+  const button = el("button", "preset", icon + " " + tag);
+  button.type = "button";
+  button.dataset.color = color;
+  button.dataset.tag = tag;
+  setInk(button, color);
+  button.addEventListener("click", () => selectColor(color, tag));
+  $("presets").append(button);
+}
+$("custom-color").addEventListener("input", event => selectColor(event.target.value, undefined, true));
+$("tag").addEventListener("input", () => {
+  if (state.draft) selectColor(state.draft.color, undefined, state.draft.custom);
+});
+$("annotation-form").addEventListener("submit", submitAnnotation);
+$("annotation-form").addEventListener("keydown", event => {
+  if (event.key === "Enter" && event.ctrlKey && !event.isComposing) {
+    event.preventDefault();
+    $("annotation-form").requestSubmit();
+  }
+});
+$("cancel-annotation").addEventListener("click", closeAnnotation);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && state.draft) closeAnnotation();
+  else if (event.key === "Escape" && state.brushMode && state.mode === "review" && !document.querySelector("dialog[open]")) {
+    setBrushMode(false);
+  }
+  if (!state.brushMode && event.shiftKey && event.key.startsWith("Arrow") && !$("popover").contains(event.target)) {
+    setTimeout(inspectSelection, 0);
+  }
+});
+document.addEventListener("keyup", event => {
+  if (state.brushMode && event.key === "Shift") inspectSelection();
+});
+document.addEventListener("pointerdown", event => {
+  if (state.draft && !$("popover").contains(event.target)) closeAnnotation();
+});
+document.addEventListener("pointerup", event => {
+  if (event.button === 0 && !$("popover").contains(event.target)) setTimeout(inspectSelection, 0);
+});
+window.addEventListener("resize", () => { if (state.draft) placePopover(state.draft.anchor); });
+$("script").addEventListener("click", focusCard);
+$("diff-scroll").addEventListener("click", focusCard);
+$("nav-toggle").addEventListener("click", () => {
+  if (mobile.matches) {
+    $("nav").classList.toggle("mobile-open");
+    $("annotations").classList.remove("mobile-open");
+  } else state.navClosed = !state.navClosed;
+  syncPanels();
+});
+$("annotation-toggle").addEventListener("click", () => {
+  $("annotations").classList.toggle("mobile-open");
+  $("nav").classList.remove("mobile-open");
+  syncPanels();
+});
+mobile.addEventListener("change", syncPanels);
+$("new-chapter").addEventListener("click", () => chapterDialog("new"));
+$("welcome-new").addEventListener("click", () => chapterDialog("new"));
+$("import").addEventListener("click", () => $("file").click());
+$("welcome-import").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", run(importFile));
+$("chapter-form").addEventListener("submit", submitChapter);
+document.querySelectorAll("[data-close]").forEach(button => {
+  button.addEventListener("click", () => $(button.dataset.close).close());
+});
+$("search").addEventListener("input", renderDirectory);
+$("sort").addEventListener("change", run(refreshDirectory));
+$("annotation-filter").addEventListener("change", renderAnnotations);
+$("brush-toggle").addEventListener("click", () => setBrushMode(!state.brushMode));
+$("add-brush").addEventListener("click", () => {
+  $("brush-tag").value = "";
+  $("brush-color").value = "#609bdf";
+  $("brush-error").hidden = true;
+  $("brush-dialog").showModal();
+});
+$("brush-form").addEventListener("submit", addBrush);
+$("status").addEventListener("change", run(event => setStatus(event.target.value)));
+$("rename").addEventListener("click", () => chapterDialog("rename", state.chapter.title));
+$("delete-chapter").addEventListener("click", run(deleteChapter));
+$("finalize").addEventListener("click", run(() => setStatus("final")));
+$("review-mode").addEventListener("click", () => { closeAnnotation(); state.mode = "review"; render(); });
+$("diff-mode").addEventListener("click", () => { closeAnnotation(); state.mode = "diff"; render(); });
+$("review-version").addEventListener("change", event => {
+  closeAnnotation();
+  state.version = Number(event.target.value);
+  $("review").scrollTop = 0;
+  render();
+});
+$("diff-left").addEventListener("change", run(event => { state.left = Number(event.target.value); return renderDiff(); }));
+$("diff-right").addEventListener("change", run(event => { state.right = Number(event.target.value); return renderDiff(); }));
+$("export").addEventListener("click", () => download(state.mode === "diff" ? state.right : state.version));
+$("export-right").addEventListener("click", () => download(state.right));
+$("copy-right").addEventListener("click", run(() => copy(version(state.right).content, "已复制右版 Markdown")));
+$("copy-ai").addEventListener("click", run(copyAI));
+for (const [category, label] of [["all","全部"], ...Object.entries(promptCategories)]) {
+  const button = el("button", "", label);
+  button.type = "button";
+  button.dataset.category = category;
+  button.setAttribute("aria-pressed", String(category === "all"));
+  button.addEventListener("click", () => {
+    state.promptCategory = category;
+    renderPromptList();
+  });
+  $("prompt-filters").append(button);
+  if (category !== "all") {
+    const option = el("option", "", label);
+    option.value = category;
+    $("prompt-category").append(option);
+  }
+}
+$("module-review").addEventListener("click", run(() => switchModule("review")));
+$("module-prompts").addEventListener("click", run(() => switchModule("prompts")));
+$("prompt-search").addEventListener("input", renderPromptList);
+$("new-prompt").addEventListener("click", () => openPromptEditor());
+$("prompt-form").addEventListener("submit", savePrompt);
+$("copy-bundle").addEventListener("click", run(copyBundle));
+$("export-prompts").addEventListener("click", run(exportPrompts));
+$("open-distill").addEventListener("click", run(openDistill));
+$("distill-from").addEventListener("change", run(refreshDistill));
+$("distill-to").addEventListener("change", run(refreshDistill));
+$("copy-distill").addEventListener("click", run(copyDistill));
+$("distill-form").addEventListener("submit", saveLesson);
+$("refresh").addEventListener("click", run(async () => {
+  if (state.module === "prompts") {
+    await refreshPrompts();
+    notify("已读取最新秘典条目");
+  } else {
+    await refresh();
+    notify("已读取最新章节与修订");
+  }
+}));
+renderBrushColors();
+render();
+run(refresh)();
+</script>
+</body>
+</html>
